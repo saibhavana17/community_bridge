@@ -1,0 +1,9 @@
+flowchart TD
+  Start(["get_funding_summary(fundingSourceId)"]) --> FindFund["findFundingSourceInNonprofit(id, actor.nonprofitId)"]
+  FindFund -- "Not found" --> NotFound(["Throw NOT_FOUND"])
+  FindFund -- "Found (allocationCents)" --> Agg["aggregateFundingTotals()\nSingle SQL pass over assistance_requests"]
+  Agg --> Totals["committed = SUM(APPROVED)\npaid = SUM(PAID)\ncounts = PENDING, APPROVED, REJECTED, PAID"]
+  Totals --> Avail["availableCents = allocationCents - committedCents - paidCents"]
+  Avail --> Inv["invariantValid = (available >= 0) AND\n(available + committed + paid === allocation)"]
+  Inv --> Fmt["formatCentsToDollars() via BigInt\nReturn exact 2-decimal USD strings + integer cents"]
+  Fmt --> Done(["Return FundingSummaryRecord"])

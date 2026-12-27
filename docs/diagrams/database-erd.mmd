@@ -1,0 +1,86 @@
+erDiagram
+  nonprofits {
+    TEXT id PK
+    TEXT name
+    TEXT slug UK
+    TEXT created_at
+  }
+
+  staff {
+    TEXT id PK
+    TEXT nonprofit_id FK
+    TEXT role "CHECK CASE_WORKER|PROGRAM_MANAGER|FINANCE"
+    TEXT display_name
+    TEXT email UK
+    INTEGER is_active "CHECK 0|1"
+    TEXT created_at
+  }
+
+  participants {
+    TEXT id PK
+    TEXT nonprofit_id FK
+    TEXT full_name
+    TEXT email
+    TEXT phone
+    TEXT status "CHECK ACTIVE|INACTIVE"
+    TEXT created_at
+  }
+
+  funding_sources {
+    TEXT id PK
+    TEXT nonprofit_id FK
+    TEXT name
+    TEXT code
+    INTEGER allocation_cents "CHECK > 0"
+    INTEGER is_active "CHECK 0|1"
+    TEXT created_at
+  }
+
+  assistance_requests {
+    TEXT id PK
+    TEXT nonprofit_id FK
+    TEXT participant_id FK
+    TEXT funding_source_id FK
+    INTEGER amount_cents "CHECK > 0"
+    TEXT purpose
+    TEXT notes "nullable"
+    TEXT status "CHECK PENDING|APPROVED|REJECTED|PAID"
+    TEXT created_by_staff_id FK
+    TEXT approved_by_staff_id FK "nullable"
+    TEXT approved_at "nullable"
+    TEXT rejected_by_staff_id FK "nullable"
+    TEXT rejected_at "nullable"
+    TEXT rejection_reason "nullable"
+    TEXT paid_by_staff_id FK "nullable"
+    TEXT paid_at "nullable"
+    TEXT payment_reference "nullable"
+    TEXT created_at
+    TEXT updated_at
+  }
+
+  audit_logs {
+    TEXT id PK
+    TEXT nonprofit_id FK
+    TEXT actor_staff_id FK
+    TEXT action "CHECK CREATE|APPROVE|REJECT|PAY"
+    TEXT entity_type "CHECK assistance_request"
+    TEXT entity_id
+    TEXT before_state "nullable JSON"
+    TEXT after_state "JSON"
+    TEXT correlation_id
+    TEXT created_at
+  }
+
+  nonprofits ||--o{ staff : "employs"
+  nonprofits ||--o{ participants : "serves"
+  nonprofits ||--o{ funding_sources : "owns"
+  nonprofits ||--o{ assistance_requests : "scopes"
+  nonprofits ||--o{ audit_logs : "scopes"
+
+  participants ||--o{ assistance_requests : "composite FK (id, nonprofit_id)"
+  funding_sources ||--o{ assistance_requests : "composite FK (id, nonprofit_id)"
+  staff ||--o{ assistance_requests : "created_by (id, nonprofit_id)"
+  staff ||--o{ assistance_requests : "approved_by (id, nonprofit_id)"
+  staff ||--o{ assistance_requests : "rejected_by (id, nonprofit_id)"
+  staff ||--o{ assistance_requests : "paid_by (id, nonprofit_id)"
+  staff ||--o{ audit_logs : "actor (id, nonprofit_id)"

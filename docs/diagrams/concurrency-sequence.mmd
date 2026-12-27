@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant W1 as Worker 1 (DB Conn A, $700 Req A)
+  participant W2 as Worker 2 (DB Conn B, $700 Req B)
+  participant SQLite as SQLite DB (WAL, $1,000 Fund)
+
+  Note over W1,W2: SharedArrayBuffer + Atomics barrier releases both simultaneously
+  W1->>SQLite: BEGIN IMMEDIATE
+  W2->>SQLite: BEGIN IMMEDIATE
+  SQLite-->>W1: Reserved write lock acquired
+  Note over W2,SQLite: Waits up to busy_timeout (5000ms) or retries on SQLITE_BUSY
+  W1->>SQLite: SELECT funding summary (available=$1,000)
+  W1->>SQLite: UPDATE Req A SET status='APPROVED' WHERE status='PENDING' (changes=1)
+  W1->>SQLite: INSERT audit_logs (action='APPROVE', entity=Req A, corr=A)
+  W1->>SQLite: COMMIT (available now $300)
+  SQLite-->>W2: Write lock acquired
+  W2->>SQLite: SELECT funding summary (available=$300)
+  Note over W2: $300 < $700 -> INSUFFICIENT_FUNDS
+  W2->>SQLite: ROLLBACK (no business retry; no audit row inserted)
+  Note over W1,W2: Final state: Committed=$700, Paid=$0, Available=$300, 1 APPROVE audit

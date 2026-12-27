@@ -1,0 +1,19 @@
+flowchart TD
+  Err(["Error Raised During Tool Execution"]) --> Layer{"Where raised?"}
+  Layer -- "MCP SDK validateToolInput" --> SdkErr["SDK returns isError=true\nInput validation error text"]
+  Layer -- "Inside transaction work()" --> Rollback["SQLite auto-ROLLBACK\nLog database.transaction.rolled_back"]
+  Rollback --> Busy{"isSqliteBusyError?\n(SQLITE_BUSY / SQLITE_LOCKED)"}
+  Busy -- "Yes & attempt <= maxBusyRetries" --> Sleep["Atomics.wait jittered backoff\nRetry complete transaction"]
+  Busy -- "No (business/other error)" --> Bubble["Re-throw error (never retry business rules)"]
+  Layer -- "Auth / validation / controller" --> Bubble
+  Bubble --> Map["toAppError(err)"]
+  Map --> Check{"Error classification"}
+  Check -- "AppError" --> KeepCode["Keep stable ErrorCode & publicMessage"]
+  Check -- "SQLITE_BUSY/LOCKED" --> ConfCode["Map to CONCURRENCY_CONFLICT"]
+  Check -- "Other SQLITE_*" --> DbCode["Map to DATABASE_ERROR\n(log internal cause to stderr only)"]
+  Check -- "Unexpected Error" --> IntCode["Map to INTERNAL_ERROR\n(log internal cause to stderr only)"]
+  KeepCode --> LogFail["Log business.operation.failed to stderr"]
+  ConfCode --> LogFail
+  DbCode --> LogFail
+  IntCode --> LogFail
+  LogFail --> Out(["Return { isError: true, ok: false,\nerror: { code, message, correlationId } }"])

@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "community-bridge": {
+      "command": "pnpm",
+      "args": [
+        "--dir",
+        "/absolute/path/to/community-bridge",
+        "exec",
+        "tsx",
+        "src/index.ts"
+      ],
+      "env": {
+        "MCP_ACTOR_ID": "case-worker-1",
+        "DATABASE_PATH": "/absolute/path/to/community-bridge/data/community-bridge.sqlite",
+        "LOG_LEVEL": "info"
+      }
+    }
+  }
+}

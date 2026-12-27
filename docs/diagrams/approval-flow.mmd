@@ -1,0 +1,19 @@
+flowchart TD
+  Start(["approve_assistance_request"]) --> Role{"Role === PROGRAM_MANAGER?"}
+  Role -- "No" --> Denied(["Throw PERMISSION_DENIED"])
+  Role -- "Yes" --> Tx["runImmediateTransaction (BEGIN IMMEDIATE)"]
+  Tx --> Find{"Request exists in\nactor.nonprofitId?"}
+  Find -- "No" --> NotFound["Rollback -> NOT_FOUND"]
+  Find -- "Yes" --> Status{"Current status?"}
+  Status -- "APPROVED" --> Dup["Rollback -> DUPLICATE_OPERATION"]
+  Status -- "PAID or REJECTED" --> Invalid["Rollback -> INVALID_STATE_TRANSITION"]
+  Status -- "PENDING" --> Calc["computeFundingSummary()\n(derived SQL aggregation)"]
+  Calc --> CheckFunds{"availableCents >= amountCents?"}
+  CheckFunds -- "No" --> NoFunds["Rollback -> INSUFFICIENT_FUNDS"]
+  CheckFunds -- "Yes" --> Update["markRequestApproved\nWHERE id=? AND nonprofit_id=? AND status='PENDING'"]
+  Update --> Rows{"changes === 1?"}
+  Rows -- "No" --> Conflict["Rollback -> CONCURRENCY_CONFLICT"]
+  Rows -- "Yes" --> Audit["insertAuditLog(action='APPROVE',\nbefore/after available, correlationId)"]
+  Audit --> Refresh["computeFundingSummary()"]
+  Refresh --> Commit["COMMIT"]
+  Commit --> Done(["Return { request, fundingSummary }"])

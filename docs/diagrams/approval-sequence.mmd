@@ -1,0 +1,43 @@
+sequenceDiagram
+  participant Client as MCP Client (PROGRAM_MANAGER)
+  participant Handler as tool-handler.ts
+  participant Ctrl as assistance-request.controller.ts
+  participant Svc as assistance-request.service.ts
+  participant Auth as auth.service.ts
+  participant Conn as db/connection.ts
+  participant ReqQ as request.queries.ts
+  participant FundSvc as funding.service.ts
+  participant AuditQ as audit.queries.ts
+  participant SQLite as SQLite DB
+
+  Client->>Handler: approve_assistance_request(requestId)
+  Handler->>Auth: resolveActor(MCP_ACTOR_ID)
+  Auth-->>Handler: AuthenticatedActor
+  Handler->>Ctrl: handleApproveAssistanceRequest(ctx, args)
+  Ctrl->>Svc: approveAssistanceRequest(ctx, args)
+  Svc->>Auth: requireRole(actor, [PROGRAM_MANAGER])
+  Svc->>Conn: runImmediateTransaction(...)
+  Conn->>SQLite: BEGIN IMMEDIATE
+  Svc->>ReqQ: findRequestInNonprofit(requestId, nonprofitId)
+  ReqQ->>SQLite: SELECT ... WHERE id=? AND nonprofit_id=?
+  SQLite-->>Svc: Request row (PENDING)
+  Svc->>FundSvc: computeFundingSummary(fundingSourceId, nonprofitId)
+  FundSvc->>SQLite: SELECT allocation + SUM(APPROVED/PAID)
+  SQLite-->>FundSvc: Available cents
+  alt availableCents < amountCents
+    Svc-->>Conn: throw AppError(INSUFFICIENT_FUNDS)
+    Conn->>SQLite: ROLLBACK
+    Conn-->>Handler: AppError(INSUFFICIENT_FUNDS)
+    Handler-->>Client: isError=true (INSUFFICIENT_FUNDS)
+  else Sufficient funding
+    Svc->>ReqQ: markRequestApproved(WHERE status='PENDING')
+    ReqQ->>SQLite: UPDATE assistance_requests ...
+    SQLite-->>ReqQ: changes = 1
+    Svc->>AuditQ: insertAuditLog(action='APPROVE', correlationId)
+    AuditQ->>SQLite: INSERT INTO audit_logs ...
+    Svc->>FundSvc: computeFundingSummary(...)
+    Conn->>SQLite: COMMIT
+    Svc-->>Ctrl: { request, fundingSummary }
+    Ctrl-->>Handler: { request, fundingSummary }
+    Handler-->>Client: ok=true (APPROVED + updated summary)
+  end

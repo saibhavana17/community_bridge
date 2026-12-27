@@ -1,0 +1,13 @@
+flowchart TD
+  Start(["Tool Invocation"]) --> Env{"MCP_ACTOR_ID present\nand non-empty?"}
+  Env -- "No" --> ReqErr["Log authorization.denied\nThrow IDENTITY_REQUIRED"]
+  Env -- "Yes" --> Lookup["findStaffById(trimmedId)"]
+  Lookup -- "Not found" --> UnkErr["Log authorization.denied\nThrow UNKNOWN_IDENTITY"]
+  Lookup -- "Found" --> Active{"is_active === 1?"}
+  Active -- "No" --> InactErr["Log authorization.denied\nThrow INACTIVE_IDENTITY"]
+  Active -- "Yes" --> Actor["Build AuthenticatedActor\n(staffId, nonprofitId, role)\nLog identity.resolved"]
+  Actor --> Mut{"Mutation requires\nspecific role?"}
+  Mut -- "Read tool (all roles)" --> Scope["Proceed with nonprofitId tenant scope"]
+  Mut -- "Write tool" --> RoleCheck{"actor.role in allowedRoles?"}
+  RoleCheck -- "No" --> PermErr["Log authorization.denied\nThrow PERMISSION_DENIED"]
+  RoleCheck -- "Yes" --> Scope

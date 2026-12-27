@@ -1,0 +1,40 @@
+sequenceDiagram
+  participant Client as MCP Client
+  participant SDK as McpServer (server.ts)
+  participant Router as tool.router.ts
+  participant Handler as tool-handler.ts
+  participant Auth as auth.service.ts
+  participant Ctrl as Controller
+  participant Svc as Service
+  participant DB as db/queries + connection.ts
+  participant Log as logger.ts (stderr)
+
+  Client->>SDK: tools/call (name, arguments)
+  SDK->>SDK: validateToolInput (Zod .strict())
+  alt Invalid input or unknown field
+    SDK-->>Client: isError=true (Input validation error)
+  else Valid input
+    SDK->>Router: Dispatch registered tool handler
+    Router->>Handler: executeTool(deps, toolName, args, ctrlFn)
+    Handler->>Log: mcp.tool.invoked (correlationId)
+    Handler->>Auth: resolveActor(db, config.actorId)
+    Auth->>DB: findStaffById(actorId)
+    alt Missing / unknown / inactive staff
+      Auth->>Log: authorization.denied
+      Auth-->>Handler: throw AppError
+      Handler->>Log: business.operation.failed
+      Handler-->>Client: isError=true (ok=false, error)
+    else Active staff resolved
+      Auth->>Log: identity.resolved
+      Handler->>Ctrl: ctrlFn(ctx, args)
+      Ctrl->>Svc: serviceFn(ctx, args)
+      Svc->>DB: Execute scoped SQL / BEGIN IMMEDIATE
+      DB-->>Svc: Result rows
+      Svc->>Log: business.operation.completed
+      Svc-->>Ctrl: Domain payload
+      Ctrl-->>Handler: DTO payload
+      Handler-->>SDK: content + structuredContent (ok=true)
+      SDK->>SDK: validateToolOutput (outputSchema)
+      SDK-->>Client: JSON-RPC CallToolResult
+    end
+  end

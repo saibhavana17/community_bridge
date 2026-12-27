@@ -1,0 +1,18 @@
+flowchart TD
+  Start(["record_payment"]) --> Role{"Role === FINANCE?"}
+  Role -- "No" --> Denied(["Throw PERMISSION_DENIED"])
+  Role -- "Yes" --> Ref{"Optional paymentReference\ntrimmed length 1..100?"}
+  Ref -- "Invalid" --> BadInput(["Throw INVALID_INPUT"])
+  Ref -- "Valid / omitted" --> Tx["runImmediateTransaction (BEGIN IMMEDIATE)"]
+  Tx --> Find{"Request exists in\nactor.nonprofitId?"}
+  Find -- "No" --> NotFound["Rollback -> NOT_FOUND"]
+  Find -- "Yes" --> Status{"Current status?"}
+  Status -- "PAID" --> Dup["Rollback -> DUPLICATE_OPERATION"]
+  Status -- "PENDING or REJECTED" --> Invalid["Rollback -> INVALID_STATE_TRANSITION"]
+  Status -- "APPROVED" --> Update["markRequestPaid (full amount)\nWHERE id=? AND nonprofit_id=? AND status='APPROVED'"]
+  Update --> Rows{"changes === 1?"}
+  Rows -- "No" --> Conflict["Rollback -> CONCURRENCY_CONFLICT"]
+  Rows -- "Yes" --> Audit["insertAuditLog(action='PAY',\npaymentReference, correlationId)"]
+  Audit --> Refresh["computeFundingSummary()\n(committed -> paid, available unchanged)"]
+  Refresh --> Commit["COMMIT"]
+  Commit --> Done(["Return { request, fundingSummary }"])

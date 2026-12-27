@@ -1,0 +1,42 @@
+sequenceDiagram
+  participant Client as MCP Client (FINANCE)
+  participant Handler as tool-handler.ts
+  participant Ctrl as assistance-request.controller.ts
+  participant Svc as assistance-request.service.ts
+  participant Auth as auth.service.ts
+  participant Conn as db/connection.ts
+  participant ReqQ as request.queries.ts
+  participant FundSvc as funding.service.ts
+  participant AuditQ as audit.queries.ts
+  participant SQLite as SQLite DB
+
+  Client->>Handler: record_payment(requestId, paymentReference?)
+  Handler->>Auth: resolveActor(MCP_ACTOR_ID)
+  Auth-->>Handler: AuthenticatedActor
+  Handler->>Ctrl: handleRecordPayment(ctx, args)
+  Ctrl->>Svc: recordPayment(ctx, args)
+  Svc->>Auth: requireRole(actor, [FINANCE])
+  Svc->>Conn: runImmediateTransaction(...)
+  Conn->>SQLite: BEGIN IMMEDIATE
+  Svc->>ReqQ: findRequestInNonprofit(requestId, nonprofitId)
+  ReqQ->>SQLite: SELECT ... WHERE id=? AND nonprofit_id=?
+  SQLite-->>Svc: Request row
+  alt status === PAID
+    Svc-->>Conn: throw AppError(DUPLICATE_OPERATION)
+    Conn->>SQLite: ROLLBACK
+    Handler-->>Client: isError=true (DUPLICATE_OPERATION)
+  else status !== APPROVED
+    Svc-->>Conn: throw AppError(INVALID_STATE_TRANSITION)
+    Conn->>SQLite: ROLLBACK
+    Handler-->>Client: isError=true (INVALID_STATE_TRANSITION)
+  else status === APPROVED
+    Svc->>ReqQ: markRequestPaid(WHERE status='APPROVED')
+    ReqQ->>SQLite: UPDATE assistance_requests SET status='PAID' ...
+    SQLite-->>ReqQ: changes = 1
+    Svc->>AuditQ: insertAuditLog(action='PAY', correlationId)
+    AuditQ->>SQLite: INSERT INTO audit_logs ...
+    Svc->>FundSvc: computeFundingSummary(...)
+    Conn->>SQLite: COMMIT
+    Svc-->>Ctrl: { request, fundingSummary }
+    Handler-->>Client: ok=true (PAID + updated summary)
+  end

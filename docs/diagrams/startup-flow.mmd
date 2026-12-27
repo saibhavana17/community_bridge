@@ -1,0 +1,14 @@
+flowchart TD
+  Start(["Process Start: node dist/src/index.js"]) --> LoadCfg["loadConfig() in src/common/config.ts\n(dotenv quiet:true)"]
+  LoadCfg --> InitLog["createLogger(config.logLevel)\nPino -> stderr (fd 2)"]
+  InitLog --> CheckDB{"databasePath exists?"}
+  CheckDB -- "No" --> LogFail["Log application.startup (failure, DATABASE_ERROR)\nSet exitCode = 1"]
+  LogFail --> Exit1(["Exit 1 (run pnpm db:reset)"])
+  CheckDB -- "Yes" --> OpenDB["openDatabase(fileMustExist: true)\nforeign_keys=ON, busy_timeout, WAL, synchronous=NORMAL"]
+  OpenDB --> CreateSrv["createMcpServer({ db, config, logger })\nregisterToolRoutes() -> 10 tools"]
+  CreateSrv --> BindSignals["Register SIGINT, SIGTERM, stdin end handlers"]
+  BindSignals --> LogOk["Log application.startup (success, transport=stdio)"]
+  LogOk --> Connect["server.connect(StdioServerTransport)"]
+  Connect --> Running(["Serving MCP JSON-RPC on stdout"])
+  Running --> Shutdown["Signal or stdin_end -> shutdown()\nLog application.shutdown, close server & DB"]
+  Shutdown --> End(["Exit 0"])

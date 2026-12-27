@@ -1,0 +1,14 @@
+flowchart TD
+  Start(["Two Concurrent Approvals\n$700 Req A & $700 Req B on $1,000 Fund"]) --> Barrier["SharedArrayBuffer Barrier\nBoth workers start simultaneously"]
+  Barrier --> A["Worker A: BEGIN IMMEDIATE"]
+  Barrier --> B["Worker B: BEGIN IMMEDIATE"]
+  A --> Lock{"SQLite RESERVED Lock"}
+  B --> Lock
+  Lock -- "Acquired first (e.g. A)" --> TxA["Worker A reads available = $1,000\nUpdates Req A -> APPROVED (changes=1)\nWrites APPROVE audit (corr-A)\nCOMMIT (available = $300)"]
+  Lock -- "Waits (busy_timeout / retry)" --> Retry{"SQLITE_BUSY & attempts <= maxBusyRetries?"}
+  Retry -- "Yes (after rollback)" --> Backoff["Jittered backoff (10ms..200ms + jitter)\nRetry full transaction"]
+  Backoff --> Lock
+  Retry -- "No (exhausted)" --> Conflict(["CONCURRENCY_CONFLICT"])
+  TxA --> Release["Lock released"]
+  Release --> TxB["Worker B acquires lock\nReads fresh available = $300\n$300 < $700 -> INSUFFICIENT_FUNDS\nROLLBACK (no audit row, no retry)"]
+  TxB --> Final(["Final State: Committed=$700, Available=$300\nInvariant valid, 1 APPROVE audit row"])

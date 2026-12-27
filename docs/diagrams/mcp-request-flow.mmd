@@ -1,0 +1,14 @@
+flowchart TD
+  Req(["MCP Client tools/call"]) --> Validate{"SDK validateToolInput\n(Zod .strict() schema)"}
+  Validate -- "Invalid / unknown key" --> ValErr(["Return isError=true\nInput validation error"])
+  Validate -- "Valid" --> Dispatch["tool.router.ts -> executeTool()"]
+  Dispatch --> Corr["Generate correlationId (UUID)\nLog mcp.tool.invoked"]
+  Corr --> Resolve["auth.service.ts: resolveActor(MCP_ACTOR_ID)"]
+  Resolve -- "Missing/Unknown/Inactive" --> AuthErr["Log authorization.denied + business.operation.failed\nReturn structured error envelope"]
+  Resolve -- "Active Actor" --> Ctrl["Controller -> Service"]
+  Ctrl --> Logic{"Role, tenant & business\nchecks pass?"}
+  Logic -- "No (throws AppError)" --> BizErr["Rollback tx if started\nLog business.operation.failed\nReturn safe error code"]
+  Logic -- "Yes" --> DB["Parameterized SQL / BEGIN IMMEDIATE"]
+  DB --> Ok["Log business.operation.completed\nReturn { ok: true, correlationId, data }"]
+  Ok --> OutVal["SDK validateToolOutput(outputSchema)"]
+  OutVal --> Resp(["Return CallToolResult on stdout"])

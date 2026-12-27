@@ -1,0 +1,44 @@
+{
+  "name": "community-bridge-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Emergency Assistance Funding MCP Server for Community Bridge",
+  "type": "module",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "dev": "tsx src/index.ts",
+    "db:reset": "tsx scripts/reset-db.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/money.test.ts tests/business.test.ts",
+    "test:security": "vitest run tests/security.test.ts",
+    "test:concurrency": "vitest run tests/concurrency.test.ts",
+    "test:logging": "vitest run tests/logging.test.ts",
+    "test:e2e": "vitest run tests/mcp.e2e.test.ts",
+    "demo": "tsx scripts/demo.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "better-sqlite3": "12.11.1",
+    "dotenv": "18.0.10",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+flowchart TB
+  Client["MCP Client (Desktop App / Test Client / Demo)"]
+
+  subgraph Transport["Stdio Transport Boundary"]
+    Stdout["stdout (MCP JSON-RPC only)"]
+    Stderr["stderr (Pino JSON logs only)"]
+  end
+
+  subgraph App["Community Bridge MCP Server (src/)"]
+    Index["src/index.ts (Bootstrap & Shutdown)"]
+
+    subgraph MCP["src/mcp/"]
+      Server["server.ts (createMcpServer)"]
+      Defs["tool-definitions.ts (10 Tool Schemas & Annotations)"]
+      Handler["tool-handler.ts (executeTool Wrapper)"]
+    end
+
+    subgraph Routers["src/routers/"]
+      Router["tool.router.ts (registerToolRoutes)"]
+    end
+
+    subgraph Controllers["src/controllers/"]
+      PCtrl["participant.controller.ts"]
+      FCtrl["funding.controller.ts"]
+      RCtrl["assistance-request.controller.ts"]
+    end
+
+    subgraph Services["src/services/"]
+      AuthSvc["auth.service.ts (resolveActor / requireRole)"]
+      PSvc["participant.service.ts"]
+      FSvc["funding.service.ts (computeFundingSummary)"]
+      RSvc["assistance-request.service.ts"]
+    end
+
+    subgraph DB["src/db/"]
+      Conn["connection.ts (openDatabase / runImmediateTransaction)"]
+      subgraph Queries["src/db/queries/"]
+        StaffQ["staff.queries.ts"]
+        PartQ["participant.queries.ts"]
+        FundQ["funding.queries.ts"]
+        ReqQ["request.queries.ts"]
+        AuditQ["audit.queries.ts"]
+      end
+    end
+
+    subgraph Common["src/common/"]
+      Config["config.ts (loadConfig)"]
+      Logger["logger.ts (createLogger / logEvent)"]
+      Money["money.ts (BigInt Cents)"]
+      Schemas["schemas.ts (Zod .strict())"]
+      Errors["errors.ts (AppError / ErrorCode)"]
+      Types["types.ts (Domain Interfaces)"]
+    end
+  end
+
+  SQLite[("SQLite DB (data/community-bridge.sqlite)\nWAL + FK ON + Immutability Trigger")]
+
+  Client <--> Stdout
+  Stdout <--> Index
+  Index --> Config
+  Index --> Logger
+  Index --> Conn
+  Index --> Server
+  Server --> Router
+  Router --> Defs
+  Router --> Handler
+  Defs --> Schemas
+  Handler --> AuthSvc
+  Handler --> PCtrl
+  Handler --> FCtrl
+  Handler --> RCtrl
+  Handler --> Errors
+  Handler --> Logger
+
+  PCtrl --> PSvc
+  FCtrl --> FSvc
+  RCtrl --> RSvc
+
+  AuthSvc --> StaffQ
+  PSvc --> PartQ
+  FSvc --> FundQ
+  RSvc --> ReqQ
+  RSvc --> PartQ
+  RSvc --> FundQ
+  RSvc --> AuditQ
+  RSvc --> AuthSvc
+  RSvc --> FSvc
+  RSvc --> Money
+  RSvc --> Conn
+
+  StaffQ --> Conn
+  PartQ --> Conn
+  FundQ --> Conn
+  ReqQ --> Conn
+  AuditQ --> Conn
+  Conn --> SQLite
+  Logger --> Stderr
