@@ -100,7 +100,6 @@ Every staff member belongs to exactly one nonprofit. Identity is configured via 
 - **Assessment-specific simplifications:** Trusted fixture env authentication (`MCP_ACTOR_ID`); single-currency (USD); simulated payments with optional string reference; synthetic seed data.
 - **Out of scope (per assessment):** Frontend/UI, real payment/banking integration, OAuth 2.0/OIDC server implementation, cloud hosting, LLM/agent integration, MCP resources/prompts, participant intake, grant applications, partial payments, cancellations, refunds, external payment failures.
 - **Known gaps / limitations:**
-  1. `createAssistanceRequest()` checks existence of `participant` and `funding_source` within the nonprofit, **but does not currently reject `INACTIVE` participants or `is_active = 0` funding sources** (schema stores those flags, and seed records are all active).
-  2. Cross-tenant access returns `NOT_FOUND` (security choice to prevent ID enumeration) rather than `PERMISSION_DENIED`.
-  3. Single-file SQLite limits writes to one node; on Windows, `pnpm db:reset` fails with `EBUSY` if an MCP client (e.g., Postman) still holds the database file open.
-  4. `tests/concurrency.test.ts` requires running `pnpm build` first because worker threads import compiled `dist/src/*` modules.
+  1. Cross-tenant access returns `NOT_FOUND` (security choice to prevent ID enumeration) rather than `PERMISSION_DENIED`.
+  2. Single-file SQLite limits writes to one node; on Windows, `pnpm db:reset` fails with `EBUSY` if an MCP client (e.g., Postman) still holds the database file open.
+  3. `tests/concurrency.test.ts` requires running `pnpm build` first because worker threads import compiled `dist/src/*` modules.

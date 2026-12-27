@@ -29,7 +29,8 @@ Environment variables (see [`.env.example`](.env.example)):
 - `SQLITE_BUSY_TIMEOUT_MS` *(optional)* — defaults to `5000`.
 - `LOG_LEVEL` *(optional)* — defaults to `info` (JSON logs written strictly to `stderr`).
 
-> Normal startup (`pnpm start` / `pnpm dev`) never resets or overwrites existing data. Always run `pnpm db:reset` explicitly to initialize or restore fixture data.
+> Normal startup (`pnpm start` / `pnpm dev`) never resets or overwrites existing data. Always run `pnpm db:reset` explicitly to initialize or restore fixture data.  
+> **Windows tip:** Disconnect Postman Desktop or any SQLite viewer holding `data/community-bridge.sqlite` open before running `pnpm db:reset` to avoid an `EBUSY` file-lock error.
 
 ## Project Architecture
 
@@ -117,22 +118,24 @@ Copy [`.mcp.json.example`](.mcp.json.example) to your MCP client config and repl
 
 ## Documentation
 
+> **Quick-read entry points (~3 pages):** Start with `README.md`, [`docs/SPEC.md`](docs/SPEC.md), and [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md). The remaining docs provide deeper engineering references and editable Mermaid diagrams.
+
+- Specification: [`docs/SPEC.md`](docs/SPEC.md)
+- Requirement-to-code-to-test mapping: [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md)
+- How it works, startup & testing guide: [`docs/GUIDE.md`](docs/GUIDE.md)
 - Product requirements: [`docs/PRD.md`](docs/PRD.md)
 - Technical requirements & design: [`docs/TRD.md`](docs/TRD.md)
 - High-level design: [`docs/HLD.md`](docs/HLD.md)
 - Low-level design: [`docs/LLD.md`](docs/LLD.md)
 - System flowcharts: [`docs/FLOWS.md`](docs/FLOWS.md)
 - Standalone Mermaid diagrams: [`docs/diagrams/`](docs/diagrams/)
-- Specification: [`docs/SPEC.md`](docs/SPEC.md)
-- How it works, startup & testing guide: [`docs/GUIDE.md`](docs/GUIDE.md)
-- Requirement-to-code-to-test mapping: [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md)
 - Future enhancements & roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
 ## AI-Assisted Development Evidence
 
 1. **Requirements analysis & specification:** Synthesized both the attached Bonterra PDF brief and assessment requirements into one requirement-ID scheme (`BR`, `FR`, `SEC`, `DB`, `MCP`, `LOG`, `TEST`, `NFR`) before coding. Accepted `outputSchema`/`structuredContent`, inactive-staff fixture, and returning `NOT_FOUND` for cross-tenant IDs to prevent enumeration. Independently checked against all PDF deliverables before implementing `src/`.
 2. **Implementation:** Implemented `database/schema.sql` (composite tenant FKs, immutability trigger), `src/common/money.ts` (`BigInt` conversion), `src/db/connection.ts` (`BEGIN IMMEDIATE` + bounded `SQLITE_BUSY` retry), and the layered `common/`, `db/queries/`, `services/`, `controllers/`, `routers/`, and `mcp/` modules. Reviewed for strict TS compliance (`noImplicitAny`, `noUncheckedIndexedAccess`), parameterized SQL, and no PII leakage in logs.
-3. **Debugging & verification:** When `pnpm install` failed compiling `better-sqlite3@13.2.0` via `node-gyp` (no Visual Studio Build Tools on Windows), inspected npm metadata across v12/v13, pinned `better-sqlite3@12.11.1` (retaining `prebuild-install`), and verified clean install. Also inspected `@modelcontextprotocol/sdk@1.32.3` (`mcp.js`) and `dotenv@18.0.10` (`dist/index.d.ts`) to confirm `quiet: true` suppresses stdout banners, `normalizeObjectSchema` preserves `.strict()`, and `validateToolOutput` skips `result.isError`.
+3. **Debugging & verification:** When `pnpm install` failed compiling `better-sqlite3@13.2.0` via `node-gyp` (no Visual Studio Build Tools on Windows), inspected npm metadata across v12/v13, pinned `better-sqlite3@12.11.1` (retaining `prebuild-install`), and verified clean install. Also inspected `@modelcontextprotocol/sdk@1.32.3` (`mcp.js`) and `dotenv@18.0.10` (`dist/index.d.ts`) to confirm `quiet: true` suppresses stdout banners, `normalizeObjectSchema` preserves `.strict()`, and `validateToolOutput` skips `result.isError`. Finally, fixed a real test-isolation bug caught by `tests/mcp.e2e.test.ts` where omitting `MCP_ACTOR_ID` allowed `dotenv` to fall back to a developer's local `.env` value (`inactive-worker-1`) instead of triggering `IDENTITY_REQUIRED`; explicitly passing `env.MCP_ACTOR_ID = ''` resolved it deterministically.
 
 ## Time Spent, Limitations & Next Priorities
 
@@ -148,8 +151,8 @@ Copy [`.mcp.json.example`](.mcp.json.example) to your MCP client config and repl
 | --- | --- | --- | --- |
 | TypeScript build | PASS | `pnpm build` | Exit 0 (`tsc -p tsconfig.json`, strict mode, 0 errors after clean `dist/` rebuild) |
 | Database reset and seed | PASS | `pnpm db:reset` | Exit 0; created and seeded `data/community-bridge.sqlite` (2 nonprofits, 7 staff) |
-| Full test suite | PASS | `pnpm test` | 6 test files passed (6), 30 tests passed (30) in 11.92s |
-| Unit tests | PASS | `pnpm test:unit` | Included in `pnpm test` (`money.test.ts` 6/6, `business.test.ts` 8/8 passed) |
+| Full test suite | PASS | `pnpm test` | 6 test files passed (6), 31 tests passed (31) in 24.80s |
+| Unit tests | PASS | `pnpm test:unit` | Included in `pnpm test` (`money.test.ts` 6/6, `business.test.ts` 9/9 passed) |
 | Security tests | PASS | `pnpm test:security` | Included in `pnpm test` (`security.test.ts` 6/6 passed) |
 | Concurrency tests | PASS | `pnpm test:concurrency` | Included in `pnpm test` (`concurrency.test.ts` 2/2 passed via separate worker SQLite connections) |
 | Logging tests | PASS | `pnpm test:logging` | Included in `pnpm test` (`logging.test.ts` 5/5 passed) |

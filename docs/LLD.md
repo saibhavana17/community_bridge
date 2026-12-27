@@ -116,6 +116,6 @@ StdioClientTransport
   -> SDK outputSchema validation -> stdout JSON-RPC
 ```
 
-## 6. Notable Implementation Observation
+## 6. Active-Status Enforcement on Creation
 
-In `createAssistanceRequest()` (`src/services/assistance-request.service.ts`), `findParticipantInNonprofit` and `findFundingSourceInNonprofit` verify tenant-scoped existence, but do **not** currently check `participant.status === 'ACTIVE'` or `fund.isActive === true`. This is documented transparently as a known limitation in [`docs/PRD.md`](PRD.md).
+In `createAssistanceRequest()` (`src/services/assistance-request.service.ts`), `findParticipantInNonprofit` and `findFundingSourceInNonprofit` verify both tenant-scoped existence (`NOT_FOUND`) and active status (`participant.status === 'ACTIVE'` and `fund.isActive === true`, throwing `INVALID_INPUT` if inactive).

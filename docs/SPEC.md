@@ -76,7 +76,7 @@ Community Bridge enables independent nonprofits to track grant-funded emergency 
 - **LOG-004** `audit_logs` records `id`, `action` (`CREATE` | `APPROVE` | `REJECT` | `PAY`), `entity_type`, `entity_id`, `actor_staff_id`, `nonprofit_id`, `before_state`, `after_state`, `correlation_id`, and `created_at`, written atomically inside the mutation transaction with the same `correlation_id` as Pino logs. Rolled-back operations leave no audit row.
 
 ### Testing & Non-Functional Requirements (`TEST`, `NFR`)
-- **TEST-001** Automated Vitest suites (`30` tests across `6` files) cover money conversion, business rules, authorization/tenant isolation, multi-connection concurrency (`worker_threads` + `SharedArrayBuffer` barrier), logging/stderr separation/redaction, and real MCP stdio E2E tests via official `Client`.
+- **TEST-001** Automated Vitest suites (`31` tests across `6` files) cover money conversion, business rules, authorization/tenant isolation, multi-connection concurrency (`worker_threads` + `SharedArrayBuffer` barrier), logging/stderr separation/redaction, and real MCP stdio E2E tests via official `Client`.
 - **NFR-001** TypeScript `strict` mode (`noImplicitAny`, `noUncheckedIndexedAccess`, `noUnusedLocals`), no `any`, pinned exact dependency versions (including `better-sqlite3@12.11.1` for prebuilt Windows binaries), and clean layered folder separation under `src/`.
 
 ## 3. Layered Architecture

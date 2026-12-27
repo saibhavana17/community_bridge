@@ -128,6 +128,9 @@ export function createAssistanceRequest(
       if (!participant) {
         throw new AppError('NOT_FOUND', 'Participant not found in your nonprofit.');
       }
+      if (participant.status !== 'ACTIVE') {
+        throw new AppError('INVALID_INPUT', 'Assistance requests cannot be created for an inactive participant.');
+      }
 
       const fund = findFundingSourceInNonprofit(
         ctx.db,
@@ -136,6 +139,9 @@ export function createAssistanceRequest(
       );
       if (!fund) {
         throw new AppError('NOT_FOUND', 'Funding source not found in your nonprofit.');
+      }
+      if (!fund.isActive) {
+        throw new AppError('INVALID_INPUT', 'Assistance requests cannot be created against an inactive funding source.');
       }
 
       const requestId = `req_${crypto.randomUUID()}`;

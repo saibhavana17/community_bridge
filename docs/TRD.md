@@ -176,8 +176,8 @@ All tools return `{ ok: true, correlationId, data }` on success or `{ isError: t
 | --- | --- | --- |
 | `pnpm build` | `tsc -p tsconfig.json` | Strict compilation of `src/` and `scripts/` to `dist/` |
 | `pnpm db:reset` | `tsx scripts/reset-db.ts` | Deterministic DB reset & two-nonprofit seed |
-| `pnpm test` | `vitest run` | All 6 files / 30 tests (last verified: 30/30 passed in 11.92s) |
-| `pnpm test:unit` | `money.test.ts` (6), `business.test.ts` (8) | Exact money, invariants, lifecycle, immutability trigger |
+| `pnpm test` | `vitest run` | All 6 files / 31 tests (last verified: 31/31 passed in 24.80s) |
+| `pnpm test:unit` | `money.test.ts` (6), `business.test.ts` (9) | Exact money, invariants, lifecycle, active-entity checks, immutability trigger |
 | `pnpm test:security` | `security.test.ts` (6) | Fail-closed auth, RBAC, tenant isolation, `.strict()`, composite FKs, SQL injection safety |
 | `pnpm test:concurrency` | `concurrency.test.ts` (2) | Separate `worker_threads` SQLite connections + `SharedArrayBuffer` barrier (`2×$700` & `4×$400` on `$1,000`) |
 | `pnpm test:logging` | `logging.test.ts` (5) | UTC events, correlation ID match with `audit_logs`, rollback hygiene, Pino redaction |

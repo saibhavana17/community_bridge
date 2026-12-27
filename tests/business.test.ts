@@ -217,4 +217,33 @@ describe('Business rules, lifecycle transitions, and financial integrity', () =>
       handle.db.prepare(`UPDATE assistance_requests SET funding_source_id = 'fund-harbor-transit' WHERE id = 'req-harbor-pending-1'`).run(),
     ).toThrow(/Immutable assistance_request fields/);
   });
+
+  it('[FR-002] [MCP-003] rejects creating requests for inactive participants or inactive funding sources', () => {
+    const { logger } = createCapturedLogger('silent');
+    const ctx = createOpContext(handle.db, 'case-worker-1', logger);
+
+    handle.db.prepare(`UPDATE participants SET status = 'INACTIVE' WHERE id = 'part-harbor-2'`).run();
+    expectAppErrorCode(
+      () =>
+        createAssistanceRequest(ctx, {
+          participantId: 'part-harbor-2',
+          fundingSourceId: 'fund-harbor-rent',
+          amount: '100.00',
+          purpose: 'Rent support',
+        }),
+      'INVALID_INPUT',
+    );
+
+    handle.db.prepare(`UPDATE funding_sources SET is_active = 0 WHERE id = 'fund-harbor-transit'`).run();
+    expectAppErrorCode(
+      () =>
+        createAssistanceRequest(ctx, {
+          participantId: 'part-harbor-1',
+          fundingSourceId: 'fund-harbor-transit',
+          amount: '50.00',
+          purpose: 'Bus pass',
+        }),
+      'INVALID_INPUT',
+    );
+  });
 });

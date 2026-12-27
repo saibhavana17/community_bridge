@@ -63,10 +63,10 @@ flowchart TD
   Money -- "Valid cents" --> TextCheck["Trim & check purpose (1..500)\nand optional notes (1..1000)"]
   TextCheck -- "Invalid" --> BadText(["Throw INVALID_INPUT"])
   TextCheck -- "Valid" --> Tx["runImmediateTransaction (BEGIN IMMEDIATE)"]
-  Tx --> FindPart{"Participant exists in\nactor.nonprofitId?"}
-  FindPart -- "No" --> NoPart["Rollback -> NOT_FOUND"]
-  FindPart -- "Yes" --> FindFund{"Funding source exists in\nactor.nonprofitId?"}
-  FindFund -- "No" --> NoFund["Rollback -> NOT_FOUND"]
+  Tx --> FindPart{"Participant exists &\nACTIVE in actor.nonprofitId?"}
+  FindPart -- "No" --> NoPart["Rollback -> NOT_FOUND / INVALID_INPUT"]
+  FindPart -- "Yes" --> FindFund{"Funding source exists &\nactive in actor.nonprofitId?"}
+  FindFund -- "No" --> NoFund["Rollback -> NOT_FOUND / INVALID_INPUT"]
   FindFund -- "Yes" --> InsertReq["insertAssistanceRequest(status='PENDING')\n(does not reserve funds)"]
   InsertReq --> Audit["insertAuditLog(action='CREATE',\ncorrelationId)"]
   Audit --> Summary["computeFundingSummary()"]

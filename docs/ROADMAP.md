@@ -12,7 +12,6 @@ This document lists capabilities that are **not currently implemented** (intenti
 
 ## 2. Business Rules & Domain Capabilities
 
-- **Enforce active status checks on create:** Reject `create_assistance_request` when the referenced `participant.status !== 'ACTIVE'` or `funding_source.is_active !== 1` (both columns already exist in `database/schema.sql`).
 - **Idempotency keys for mutations:** Support optional `idempotencyKey` on `create_assistance_request`, `approve_assistance_request`, `reject_assistance_request`, and `record_payment` so safe network retries never create duplicate requests or fail unnecessarily.
 - **Request cancellations & refunds:** Add controlled transitions (`PENDING -> CANCELLED`, `APPROVED -> CANCELLED`, `PAID -> REFUNDED`) with compensating ledger/audit entries.
 - **Partial payments & multi-disbursement ledger:** Introduce a dedicated `payments` table (one-to-many with `assistance_requests`) to track partial disbursements, reversals, and external payment failures.
