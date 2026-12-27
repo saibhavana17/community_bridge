@@ -136,7 +136,9 @@ Copy [`.mcp.json.example`](.mcp.json.example) to your MCP client config and repl
 
 ## Time Spent, Limitations & Next Priorities
 
-- **Actual time spent:** ~16 minutes (AI-assisted end-to-end build, verification, and documentation within the 180-minute assessment window).
+- **Time spent (AI-agent-assisted, within the 180-minute assessment window):**
+  - **~115 min active session (`12:44–14:39 IST`):** specification & architecture design, implementation, automated tests (unit, security, concurrency, logging, MCP E2E), manual Postman Desktop stdio MCP testing, Bonterra RBAC alignment, debugging, and engineering docs/diagrams (`PRD`, `TRD`, `HLD`, `LLD`, `FLOWS`, `GUIDE`, `ROADMAP`, 16 Mermaid diagrams).
+  - **Plus prior offline reading & prompt preparation:** ~30–35 min estimated *(adjust if your actual prep time differed)* → **~145–150 min total**.
 - **Known limitations:** Fixture env auth only (no OAuth/JWKS); single-file SQLite (single-node writer ceiling); simulated payments only (no refunds, cancellations, or partial payments); no MCP resources/prompts or UI; `concurrency.test.ts` requires `pnpm build` first because worker threads import compiled `dist/src/services/*.js`.
 - **Next priorities:** Add HTTP/Streamable HTTP transport with OAuth 2.0/OIDC; migrate persistence to PostgreSQL for multi-node concurrency; add structured audit query/export tool; add CI workflow running build, tests, and dependency audit.
 
